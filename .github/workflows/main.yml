@@ -1,7 +1,10 @@
-name: Kernel Build
+name: Tulpar SUSFS Kernel Build
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - Tulpar-susfs
 
 jobs:
   build:
