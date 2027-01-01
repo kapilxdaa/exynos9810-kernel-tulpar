@@ -7,7 +7,7 @@ on:
         description: "Source branch to build (enter an existing branch name)"
         required: true
         type: string
-        default: "Tulpar-susfs"
+        default: "susfs-test"
       device:
         description: "Build target"
         required: true
@@ -41,7 +41,7 @@ concurrency:
 
 jobs:
   build:
-    name: Build ${{ inputs.source_branch }} / ${{ inputs.device }}
+    name: Build SUSFS ${{ inputs.source_branch }} / ${{ inputs.device }}
     runs-on: ubuntu-22.04
     timeout-minutes: 360
 
@@ -62,30 +62,33 @@ jobs:
             libncurses-dev libssl-dev lz4 python3 python-is-python3 \
             unzip wget zip zlib1g-dev
 
-      - name: Restore Google Clang 24 cache
+      - name: Restore Google Clang 24.0.1 cache
         id: clang-cache
         uses: actions/cache@v4
         with:
           path: compiler/clang-24.0.1-r639965
           key: tulpar-google-clang-r639965-v1
 
-      - name: Install Google Clang 24
+      - name: Install Google Clang 24.0.1 - R639965
         if: steps.clang-cache.outputs.cache-hit != 'true'
         run: |
           mkdir -p compiler/clang-24.0.1-r639965
           curl -fL \
-            "https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/refs/heads/main/clang-r639965.tar.gz" \
+            "https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/refs/heads/mirror-goog-main-llvm-toolchain-source/clang-r639965.tar.gz" \
             | tar -xz -C compiler/clang-24.0.1-r639965
           test -x compiler/clang-24.0.1-r639965/bin/clang
 
-      - name: Apply SUSFS 2.4.0 kernel patch
+      - name: Verify SUSFS source and KernelSU patch
         working-directory: kernel
         run: |
-          PATCH="tulpar-susfs-2.4.0-kernel-side-v2.patch"
-          test -f "$PATCH"
-          git apply --check "$PATCH"
-          git apply "$PATCH"
-          echo "SUSFS patch applied successfully."
+          set -euo pipefail
+          test -s fs/susfs.c
+          test -s include/linux/susfs.h
+          test -s include/linux/susfs_def.h
+          test -s patches/kernelsu-next-susfs-2.4.0.patch || {
+            echo "::error::Missing patches/kernelsu-next-susfs-2.4.0.patch. ds-build.sh requires this file when KernelSU is enabled."
+            exit 1
+          }
           git diff --check
 
       - name: Build kernel
