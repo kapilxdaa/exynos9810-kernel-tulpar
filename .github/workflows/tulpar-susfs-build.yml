@@ -1,0 +1,121 @@
+name: Tulpar SUSFS Kernel Build
+
+on:
+  workflow_dispatch:
+    inputs:
+      device:
+        description: "Build target"
+        required: true
+        type: choice
+        default: "G965F"
+        options:
+          - G960F
+          - G965F
+          - N960F
+          - All 3 International
+      selinux:
+        description: "SELinux mode"
+        required: true
+        type: choice
+        default: "Enforcing"
+        options:
+          - Enforcing
+          - Permissive
+      clean:
+        description: "Clean build"
+        required: true
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tulpar-susfs-build-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build ${{ inputs.device }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 360
+
+    steps:
+      - name: Checkout Tulpar-susfs source
+        uses: actions/checkout@v4
+        with:
+          ref: Tulpar-susfs
+          submodules: recursive
+          fetch-depth: 0
+          path: kernel
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            bc bison build-essential cpio curl flex git libelf-dev \
+            libncurses-dev libssl-dev lz4 python3 python-is-python3 \
+            unzip wget zip zlib1g-dev
+
+      - name: Restore Google Clang 20 cache
+        id: clang-cache
+        uses: actions/cache@v4
+        with:
+          path: compiler/clang-20.0.0-r547379
+          key: tulpar-google-clang-r547379-v1
+
+      - name: Install Google Clang 20
+        if: steps.clang-cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p compiler/clang-20.0.0-r547379
+          curl -fL \
+            "https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/refs/heads/main/clang-r547379.tar.gz" \
+            | tar -xz -C compiler/clang-20.0.0-r547379
+          test -x compiler/clang-20.0.0-r547379/bin/clang
+
+      - name: Apply SUSFS 2.4.0 kernel patch
+        working-directory: kernel
+        run: |
+          PATCH="tulpar-susfs-2.4.0-kernel-side-v2.patch"
+          test -f "$PATCH"
+          git apply --check "$PATCH"
+          git apply "$PATCH"
+          echo "SUSFS patch applied successfully."
+          git diff --check
+
+      - name: Build kernel
+        working-directory: kernel
+        env:
+          DS_NONINTERACTIVE: "1"
+          CR_COMPILER: "4"
+          CR_SELINUX: ${{ inputs.selinux == 'Permissive' && '1' || '2' }}
+          CR_KSU: "y"
+          CR_CLEAN: ${{ inputs.clean && 'y' || 'n' }}
+        run: |
+          set -euo pipefail
+          case "${{ inputs.device }}" in
+            G960F) TARGETS="1" ;;
+            G965F) TARGETS="2" ;;
+            N960F) TARGETS="3" ;;
+            "All 3 International") TARGETS="1 2 3" ;;
+            *) echo "Unsupported device selection"; exit 1 ;;
+          esac
+
+          for target in $TARGETS; do
+            echo "=========================================="
+            echo "Building target: $target"
+            echo "=========================================="
+            CR_TARGET="$target" bash ./ds-build.sh
+          done
+
+      - name: Upload kernel images
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Tulpar-SUSFS-2.4.0-${{ inputs.device }}-${{ inputs.selinux }}
+          path: |
+            kernel/DS/Product/*.img
+            kernel/DS/Out/*.img
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
