@@ -62,14 +62,14 @@ jobs:
             libncurses-dev libssl-dev lz4 python3 python-is-python3 \
             unzip wget zip zlib1g-dev
 
-      - name: Restore Google Clang 20 cache
+      - name: Restore Google Clang 24 cache
         id: clang-cache
         uses: actions/cache@v4
         with:
           path: compiler/clang-24.0.1-r639965
           key: tulpar-google-clang-r639965-v1
 
-      - name: Install Google Clang 20
+      - name: Install Google Clang 24
         if: steps.clang-cache.outputs.cache-hit != 'true'
         run: |
           mkdir -p compiler/clang-24.0.1-r639965
