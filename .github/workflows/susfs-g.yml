@@ -1,0 +1,75 @@
+name: Apply SUSFS Patch to Tulpar-susfs-g
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_branch:
+        description: "Target branch where patch exists and will be applied"
+        required: true
+        default: "Tulpar-susfs"
+        type: string
+      patch_path:
+        description: "Path to the SUSFS patch file inside the target branch"
+        required: true
+        default: "susfs.patch"
+        type: string
+      remove_patch_after_apply:
+        description: "Delete the patch file after applying it?"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  apply-patch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout target branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.target_branch }}
+          fetch-depth: 0
+
+      - name: Configure Git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Verify patch exists
+        run: |
+          if [ ! -f "${{ inputs.patch_path }}" ]; then
+            echo "Error: Patch file '${{ inputs.patch_path }}' not found on branch '${{ inputs.target_branch }}'."
+            exit 1
+          fi
+
+      - name: Check if already applied & apply patch
+        run: |
+          PATCH_FILE="${{ inputs.patch_path }}"
+
+          if git apply --reverse --check "$PATCH_FILE" >/dev/null 2>&1; then
+            echo "Patch appears to already be applied. Skipping."
+            exit 0
+          fi
+
+          if git am --3way < "$PATCH_FILE"; then
+            echo "Applied cleanly with git am."
+          else
+            echo "git am failed; aborting and retrying with git apply --3way..."
+            git am --abort >/dev/null 2>&1 || true
+            git apply --index --3way "$PATCH_FILE"
+            git commit -m "SUSFS: apply $(basename "$PATCH_FILE")"
+          fi
+
+      - name: Optionally remove patch file
+        if: ${{ inputs.remove_patch_after_apply }}
+        run: |
+          if [ -f "${{ inputs.patch_path }}" ]; then
+            git rm -f "${{ inputs.patch_path }}"
+            git commit -m "SUSFS: remove applied patch ${{ inputs.patch_path }}"
+          fi
+
+      - name: Push changes to target branch
+        run: |
+          git push origin HEAD:"${{ inputs.target_branch }}"
