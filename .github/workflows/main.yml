@@ -1,3 +1,17 @@
+name: Kernel Build
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
 
       - name: Apply SUSFS Patch
         run: |
@@ -9,3 +23,8 @@
           patch -p1 < tulpar-susfs-2.4.0-kernel-side-v2.patch
 
           echo "SUSFS patch applied successfully"
+
+      - name: Build Kernel
+        run: |
+          chmod +x build_kernel.sh
+          ./build_kernel.sh
