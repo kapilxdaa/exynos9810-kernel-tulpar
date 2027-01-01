@@ -1,0 +1,11 @@
+
+      - name: Apply SUSFS Patch
+        run: |
+          set -e
+          echo "Checking SUSFS patch..."
+
+          patch --dry-run -p1 < tulpar-susfs-2.4.0-kernel-side-v2.patch
+
+          patch -p1 < tulpar-susfs-2.4.0-kernel-side-v2.patch
+
+          echo "SUSFS patch applied successfully"
