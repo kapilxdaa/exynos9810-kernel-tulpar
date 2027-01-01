@@ -363,11 +363,17 @@ BUILD_GENERATE_CONFIG()
 			echo " KernelSU-Next must be at $CR_KSU_PIN (git submodule update --init)"
 			exit 1
 		fi
-		if git -C "$CR_DIR/KernelSU-Next" apply --reverse --check "$CR_KSU_PATCH" 2>/dev/null; then
-			echo " KernelSU-Next 4.9 patch already applied"
+		CR_SUSFS_PATCH=$CR_DIR/patches/kernelsu-next-susfs-2.4.0.patch
+		if git -C "$CR_DIR/KernelSU-Next" apply --reverse --check "$CR_SUSFS_PATCH" 2>/dev/null; then
+			echo " KernelSU-Next 4.9 + SUSFS patches already applied"
 		else
-			git -C "$CR_DIR/KernelSU-Next" apply --check "$CR_KSU_PATCH" || exit 1
-			git -C "$CR_DIR/KernelSU-Next" apply "$CR_KSU_PATCH" || exit 1
+			if git -C "$CR_DIR/KernelSU-Next" apply --reverse --check "$CR_KSU_PATCH" 2>/dev/null; then
+				echo " KernelSU-Next 4.9 patch already applied"
+			else
+				git -C "$CR_DIR/KernelSU-Next" apply --check "$CR_KSU_PATCH" || exit 1
+				git -C "$CR_DIR/KernelSU-Next" apply "$CR_KSU_PATCH" || exit 1
+			fi
+			git -C "$CR_DIR/KernelSU-Next" apply "$CR_SUSFS_PATCH" || exit 1
 		fi
 		echo "CONFIG_KSU=y" >> "$CR_DEFCONFIG/tmp_defconfig"
 		echo "CONFIG_KSU_MANUAL_HOOK=y" >> "$CR_DEFCONFIG/tmp_defconfig"
