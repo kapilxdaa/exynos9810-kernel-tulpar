@@ -11,12 +11,12 @@ on:
       patch_path:
         description: "Path to the SUSFS patch file inside the target branch"
         required: true
-        default: "susfs.patch"
+        default: "tulpar-susfs-2.4.0-kernel-side-v2.patch"
         type: string
       remove_patch_after_apply:
         description: "Delete the patch file after applying it?"
         required: false
-        default: false
+        default: true
         type: boolean
 
 permissions:
