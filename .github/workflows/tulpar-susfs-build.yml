@@ -3,6 +3,11 @@ name: Tulpar SUSFS Kernel Build
 on:
   workflow_dispatch:
     inputs:
+      source_branch:
+        description: "Source branch to build (enter an existing branch name)"
+        required: true
+        type: string
+        default: "Tulpar-susfs"
       device:
         description: "Build target"
         required: true
@@ -36,7 +41,7 @@ concurrency:
 
 jobs:
   build:
-    name: Build ${{ inputs.device }}
+    name: Build ${{ inputs.source_branch }} / ${{ inputs.device }}
     runs-on: ubuntu-22.04
     timeout-minutes: 360
 
@@ -44,7 +49,7 @@ jobs:
       - name: Checkout Tulpar-susfs source
         uses: actions/checkout@v4
         with:
-          ref: Tulpar-susfs
+          ref: ${{ inputs.source_branch }}
           submodules: recursive
           fetch-depth: 0
           path: kernel
