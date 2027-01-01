@@ -8,10 +8,12 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout source
+      - name: Checkout Tulpar SUSFS Branch
         uses: actions/checkout@v4
         with:
+          ref: Tulpar-susfs
           submodules: recursive
+          fetch-depth: 0
 
       - name: Apply SUSFS Patch
         run: |
