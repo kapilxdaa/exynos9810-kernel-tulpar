@@ -61,17 +61,17 @@ jobs:
         id: clang-cache
         uses: actions/cache@v4
         with:
-          path: compiler/clang-20.0.0-r547379
-          key: tulpar-google-clang-r547379-v1
+          path: compiler/clang-24.0.1-r639965
+          key: tulpar-google-clang-r639965-v1
 
       - name: Install Google Clang 20
         if: steps.clang-cache.outputs.cache-hit != 'true'
         run: |
-          mkdir -p compiler/clang-20.0.0-r547379
+          mkdir -p compiler/clang-24.0.1-r639965
           curl -fL \
-            "https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/refs/heads/main/clang-r547379.tar.gz" \
-            | tar -xz -C compiler/clang-20.0.0-r547379
-          test -x compiler/clang-20.0.0-r547379/bin/clang
+            "https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/refs/heads/main/clang-r639965.tar.gz" \
+            | tar -xz -C compiler/clang-24.0.1-r639965
+          test -x compiler/clang-24.0.1-r639965/bin/clang
 
       - name: Apply SUSFS 2.4.0 kernel patch
         working-directory: kernel
@@ -87,7 +87,7 @@ jobs:
         working-directory: kernel
         env:
           DS_NONINTERACTIVE: "1"
-          CR_COMPILER: "4"
+          CR_COMPILER: "5"
           CR_SELINUX: ${{ inputs.selinux == 'Permissive' && '1' || '2' }}
           CR_KSU: "y"
           CR_CLEAN: ${{ inputs.clean && 'y' || 'n' }}
