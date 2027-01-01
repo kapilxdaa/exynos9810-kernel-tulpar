@@ -91,6 +91,17 @@ jobs:
           }
           git diff --check
 
+      - name: Fix WireGuard compat
+        working-directory: kernel
+        run: |
+          set -euo pipefail
+          bash scripts/fetch-latest-wireguard.sh
+          F=net/wireguard/compat/compat.h
+          sed -i 's/^static inline void skb_reset_redirect(/static inline void wg_compat_skb_reset_redirect(/' "$F"
+          sed -i '/^static inline void wg_compat_skb_reset_redirect/,/^}/{/^}/a #define skb_reset_redirect wg_compat_skb_reset_redirect
+          }' "$F"
+          grep -q '^#define skb_reset_redirect' "$F"
+
       - name: Build kernel
         working-directory: kernel
         env:
